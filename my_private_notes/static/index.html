@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Private Notes — Encrypted Personal Workspace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Auth View -->
+  <main id="auth-screen" class="auth-shell">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>My Private Notes</h1>
+          <p class="muted">AES-256-GCM Encrypted Personal Vault</p>
+        </div>
+        <button id="auth-theme-toggle" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme"></button>
+      </div>
+
+      <div id="auth-alert" class="alert hidden" role="alert"></div>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="tab-btn active" data-auth-tab="login" type="button">Sign In</button>
+        <button class="tab-btn" data-auth-tab="register" type="button">Create Account</button>
+        <button class="tab-btn" data-auth-tab="reset" type="button">Reset Password</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form">
+        <label class="field">
+          <span>Username</span>
+          <input id="login-email" type="text" autocomplete="username" required placeholder="Enter your username" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="Enter your password" />
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Sign In</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden">
+        <label class="field">
+          <span>Username</span>
+          <input id="reg-email" type="text" autocomplete="username" required minlength="3" placeholder="e.g. sujan" />
+        </label>
+        <label class="field">
+          <span>Display Name (Optional)</span>
+          <input id="reg-name" type="text" autocomplete="name" placeholder="Your name" />
+        </label>
+        <label class="field">
+          <span>Password (min 4 characters)</span>
+          <input id="reg-password" type="password" autocomplete="new-password" required minlength="4" placeholder="Create a password" />
+        </label>
+        <label class="field">
+          <span>Confirm Password</span>
+          <input id="reg-confirm" type="password" autocomplete="new-password" required minlength="4" placeholder="Re-enter password" />
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Create Account</button>
+      </form>
+
+      <!-- Reset Password Form -->
+      <div id="reset-panel" class="auth-form hidden">
+        <form id="reset-request-form" class="stack-sm">
+          <label class="field">
+            <span>Username</span>
+            <input id="reset-email" type="text" required placeholder="Enter your username" />
+          </label>
+          <button class="btn btn-secondary btn-block" type="submit">Get Reset Code</button>
+        </form>
+
+        <div id="reset-code-notice" class="notice-box hidden"></div>
+
+        <form id="reset-confirm-form" class="stack-sm hidden">
+          <label class="field">
+            <span>Reset Code</span>
+            <input id="reset-token" type="text" required placeholder="8-digit code" />
+          </label>
+          <label class="field">
+            <span>New Password (min 4 characters)</span>
+            <input id="reset-new-password" type="password" required minlength="4" placeholder="New password" />
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">Reset Password</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Main Workspace -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-head">
+        <div class="brand-inline">
+          <span class="brand-dot"></span>
+          <strong>My Private Notes</strong>
+        </div>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-action">
+        <button id="new-note-sidebar-btn" class="btn btn-primary btn-block" type="button">+ New Note</button>
+      </div>
+
+      <nav class="nav-group">
+        <div class="nav-label">Workspace</div>
+        <button class="nav-item active" data-view="all" type="button">
+          <span>All Notes</span>
+          <span id="count-all" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="recent" type="button">
+          <span>Recently Updated</span>
+        </button>
+        <button class="nav-item" data-view="favorites" type="button">
+          <span>Favorites</span>
+          <span id="count-favorites" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="archived" type="button">
+          <span>Archived</span>
+          <span id="count-archived" class="nav-count">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-group">
+        <div class="nav-label">Categories</div>
+        <div id="category-list" class="facet-list"></div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Tags</div>
+        <div id="tag-list" class="tag-cloud"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-summary">
+          <div id="user-name-label" class="user-name">User</div>
+          <div id="user-email-label" class="user-email muted"></div>
+        </div>
+        <div class="sidebar-footer-actions">
+          <button id="open-settings-btn" class="btn btn-ghost btn-sm" type="button">Settings</button>
+          <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Sign Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="workspace-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-open-btn" class="icon-btn mobile-only" type="button" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="search-wrap">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="search-input" type="search" placeholder="Search notes by title or content..." />
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="encryption-pill" class="pill-secure" title="Notes encrypted with AES-256-GCM">AES-256-GCM</span>
+          <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle Light / Dark theme" aria-label="Toggle theme"></button>
+        </div>
+      </header>
+
+      <div class="content-split">
+        <!-- Note List Pane -->
+        <section id="notes-list-pane" class="notes-list-pane">
+          <div class="pane-head">
+            <div>
+              <h2 id="view-heading">All Notes</h2>
+              <p id="view-subheading" class="muted"></p>
+            </div>
+            <button id="new-note-top-btn" class="btn btn-primary btn-sm" type="button">+ New</button>
+          </div>
+          <div id="notes-list" class="notes-list"></div>
+        </section>
+
+        <!-- Rich Text Editor Pane -->
+        <section id="editor-pane" class="editor-pane">
+          <div id="editor-empty" class="editor-empty">
+            <div class="empty-card">
+              <h3>Select or create a private note</h3>
+              <p class="muted">
+                Every title and note body is encrypted with your personal 256-bit key before being written to the database.
+              </p>
+              <button id="empty-new-btn" class="btn btn-primary" type="button">Create First Note</button>
+            </div>
+          </div>
+
+          <div id="editor-surface-wrap" class="editor-surface-wrap hidden">
+            <div class="editor-topbar">
+              <button id="mobile-back-btn" class="btn btn-ghost btn-sm mobile-only" type="button">Back to Notes</button>
+              <div class="save-status" id="save-status">All changes saved</div>
+              <div class="editor-actions">
+                <button id="fav-btn" class="btn btn-ghost btn-sm" type="button">Favorite</button>
+                <button id="archive-btn" class="btn btn-ghost btn-sm" type="button">Archive</button>
+                <button id="delete-btn" class="btn btn-danger-ghost btn-sm" type="button">Delete</button>
+              </div>
+            </div>
+
+            <div class="editor-meta-row">
+              <input id="note-title-input" class="note-title-input" type="text" placeholder="Note title..." maxlength="200" />
+              <div class="meta-controls">
+                <select id="note-category-select" class="meta-select" aria-label="Note category">
+                  <option value="Personal">Personal</option>
+                  <option value="Work">Work</option>
+                  <option value="Finance">Finance</option>
+                  <option value="Ideas">Ideas</option>
+                  <option value="Security">Security</option>
+                  <option value="Journal">Journal</option>
+                </select>
+                <div class="tag-editor">
+                  <div id="note-tags-pills" class="tag-pills"></div>
+                  <input id="note-tag-input" type="text" placeholder="Add tag + Enter" maxlength="30" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Formatting Toolbar -->
+            <div class="rte-toolbar" role="toolbar" aria-label="Rich text formatting">
+              <button type="button" data-cmd="formatBlock" data-val="H1" title="Heading 1">H1</button>
+              <button type="button" data-cmd="formatBlock" data-val="H2" title="Heading 2">H2</button>
+              <button type="button" data-cmd="formatBlock" data-val="P" title="Paragraph">P</button>
+              <span class="toolbar-sep"></span>
+              <button type="button" data-cmd="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+              <button type="button" data-cmd="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+              <button type="button" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+              <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+              <span class="toolbar-sep"></span>
+              <button type="button" data-cmd="insertUnorderedList" title="Bullet List">List</button>
+              <button type="button" data-cmd="insertOrderedList" title="Numbered List">1. List</button>
+              <button type="button" id="insert-checklist-btn" title="Insert Checklist Item">Task</button>
+              <button type="button" data-cmd="formatBlock" data-val="BLOCKQUOTE" title="Quote">Quote</button>
+              <button type="button" data-cmd="formatBlock" data-val="PRE" title="Code Block">Code</button>
+              <button type="button" id="insert-link-btn" title="Insert Link">Link</button>
+              <button type="button" data-cmd="removeFormat" title="Clear Formatting">Clear</button>
+            </div>
+
+            <div
+              id="note-editor"
+              class="rte-editor"
+              contenteditable="true"
+              spellcheck="true"
+              data-placeholder="Start writing your encrypted note..."
+            ></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recovery Key Modal (shown once after registration) -->
+  <div id="recovery-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Save Your Personal Recovery Key</h3>
+      <p class="muted">
+        If you ever forget your password, this recovery key is required to unlock your encrypted notes.
+        It is shown only once and cannot be retrieved later.
+      </p>
+      <div id="recovery-key-display" class="recovery-box"></div>
+      <div class="modal-actions">
+        <button id="copy-recovery-btn" class="btn btn-secondary" type="button">Copy Key</button>
+        <button id="confirm-recovery-btn" class="btn btn-primary" type="button">I Have Saved My Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Account &amp; Security Settings</h3>
+        <button id="close-settings-btn" class="icon-btn" type="button" aria-label="Close">X</button>
+      </div>
+      <form id="settings-form" class="stack-sm">
+        <label class="field">
+          <span>Full Name</span>
+          <input id="settings-name" type="text" required maxlength="80" />
+        </label>
+        <label class="field">
+          <span>Theme</span>
+          <select id="settings-theme">
+            <option value="light">Light Mode</option>
+            <option value="dark">Dark Mode</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Auto-Logout After Inactivity</span>
+          <select id="settings-inactivity">
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="60">60 minutes</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button id="cancel-settings-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Preferences</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Inactivity Warning Modal -->
+  <div id="idle-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Session Expiring Due to Inactivity</h3>
+      <p id="idle-countdown-text" class="muted">You will be signed out in 60 seconds.</p>
+      <div class="modal-actions">
+        <button id="idle-logout-btn" class="btn btn-secondary" type="button">Sign Out Now</button>
+        <button id="idle-stay-btn" class="btn btn-primary" type="button">Stay Signed In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Delete Note Permanently?</h3>
+      <p class="muted">This encrypted note will be permanently removed and cannot be recovered.</p>
+      <div class="modal-actions">
+        <button id="cancel-delete-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirm-delete-btn" class="btn btn-danger" type="button">Delete Note</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
